@@ -1,0 +1,254 @@
+:root {
+  --maze-top: 0px;
+  --maze-bottom: 0px;
+}
+@supports (padding: env(safe-area-inset-top)) {
+  :root {
+    --maze-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --maze-bottom: var(
+      --safe-area-inset-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+  body {
+    padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+    padding-right: var(
+      --safe-area-inset-right,
+      env(safe-area-inset-right, 0px)
+    );
+  }
+}
+body {
+  padding-top: var(--maze-top);
+  padding-bottom: var(--maze-bottom);
+}
+.app {
+  min-height: 0;
+  --board-height: 490px;
+}
+button:focus,
+input:focus {
+  outline: 2px solid #61834c;
+  outline-offset: 1px;
+}
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+.confetti {
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+}
+dialog {
+  max-height: calc(
+    var(--maze-height, 100vh) - var(--maze-top) - var(--maze-bottom) - 20px
+  );
+  top: var(--maze-top);
+  bottom: var(--maze-bottom);
+  overflow: auto;
+}
+#save-status {
+  font-size: 12px;
+  text-align: center;
+  color: #627653;
+  padding: 10px;
+}
+#save-status:empty {
+  display: none;
+}
+.family {
+  margin: 10px 0 0;
+  padding: 10px;
+  background: #f5f6eb;
+  border-radius: 12px;
+}
+.family p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #526442;
+}
+.family p[role="alert"] {
+  color: #9c4522;
+}
+.family-row {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+}
+.family-row input[type="text"] {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 16px;
+  padding: 8px;
+  color: #344b3c;
+  background: white;
+  border: 1px solid #cadaae;
+  border-radius: 10px;
+}
+.family-row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 9px;
+  color: #42612e;
+  font-size: 13px;
+}
+.family-row button:first-of-type {
+  background: #dfeacb;
+}
+.family-row svg {
+  margin-right: 3px;
+}
+.maze-svg {
+  height: auto;
+  max-width: 100%;
+  margin: 6px auto;
+}
+.character-option {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-all;
+}
+.character-option span:last-child {
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .app {
+    --board-height: 292px;
+  }
+  .site-header {
+    height: 58px;
+  }
+  .header-inner {
+    padding: 0 12px;
+  }
+  .brand small,
+  .gentle-notes,
+  .settings-heading,
+  .settings-footnote,
+  .site-footer,
+  .difficulty-name small,
+  .subtle {
+    display: none;
+  }
+  .main-shell,
+  .game-focused .main-shell {
+    padding: 8px;
+  }
+  .settings-card {
+    padding: 14px;
+  }
+  .setting-section {
+    margin-bottom: 14px;
+  }
+  .section-label {
+    margin-bottom: 8px;
+  }
+  .section-label h3 {
+    font-size: 14px;
+  }
+  .difficulty-list,
+  .theme-options,
+  .character-options {
+    grid-gap: 7px;
+  }
+  .difficulty-option {
+    min-height: 66px;
+    padding: 7px 2px;
+  }
+  .difficulty-name,
+  .theme-option,
+  .character-option {
+    font-size: 12px;
+  }
+  .difficulty-icon {
+    margin: 0 3px;
+  }
+  .theme-option {
+    min-height: 48px;
+    padding: 6px 1px;
+  }
+  .theme-illustration {
+    width: 29px;
+  }
+  .character-portrait {
+    height: 58px;
+  }
+  .practice-button {
+    margin: 0 auto 10px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .grid-summary {
+    margin: 0;
+  }
+  .game-focused .game-card {
+    margin: 0;
+  }
+  .app:not(.game-focused) .game-card {
+    display: none;
+  }
+  .touch-controls button {
+    margin: 0 2px;
+  }
+  .game-focused .touch-controls p {
+    display: none;
+  }
+  .game-focused .touch-controls {
+    justify-content: center;
+  }
+  .help-button,
+  .icon-button {
+    min-height: 44px;
+    min-width: 40px;
+  }
+  .section-number {
+    margin-right: 5px;
+  }
+  .mission p {
+    overflow-wrap: break-word;
+    word-break: break-all;
+  }
+  .game-focused .game-topbar {
+    padding: 5px 8px;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .settings-card {
+    max-width: 520px;
+    margin: auto;
+  }
+  .difficulty-option {
+    min-height: 50px;
+  }
+}
+@media (max-width: 360px) {
+  .theme-illustration,
+  .brand-icon,
+  .game-difficulty {
+    display: none;
+  }
+  .settings-card {
+    padding: 10px;
+  }
+  .character-portrait > svg {
+    width: 42px;
+  }
+  .section-label h3 {
+    font-size: 12px;
+  }
+}
+@media (max-width: 900px) and (min-height: 600px) {
+  .app {
+    --board-height: calc(
+      var(--maze-height, 100vh) - 282px - var(--maze-top) - var(--maze-bottom)
+    );
+  }
+}

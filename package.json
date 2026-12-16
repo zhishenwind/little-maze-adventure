@@ -9,14 +9,16 @@
     "build:pages": "tsc -b && vite build --base=/little-maze-adventure/ --outDir=dist-pages",
     "preview": "vite preview --host 0.0.0.0",
     "preview:pages": "vite preview --host 0.0.0.0 --base=/little-maze-adventure/ --outDir=dist-pages",
-    "test": "node --experimental-strip-types --test src/game/maze.test.ts",
-    "test:e2e": "npm run build && npm run build:pages && playwright test",
+    "test": "node --experimental-strip-types --test src/game/maze.test.ts src/minitool/container.test.ts",
+    "test:e2e": "npm run build && npm run build:pages && npm run build:minitool && playwright test",
     "spec": "node scripts/openspec.mjs",
     "spec:validate": "npm run spec -- validate --all --strict --no-interactive && npm run spec -- validate --archived --strict --no-interactive",
     "check": "npm run spec:validate && npm test && npm run build",
-    "check:full": "npm run check && npm run build:pages && playwright test",
+    "check:full": "npm run check && npm run build:pages && npm run build:minitool && playwright test",
     "check:pages": "npm run spec:validate && npm run build:pages && playwright test tests/pages.spec.ts",
-    "offline": "npm run build && vite preview --host 0.0.0.0 --port 4173 --strictPort"
+    "offline": "npm run build && vite preview --host 0.0.0.0 --port 4173 --strictPort",
+    "build:minitool": "tsc -b && vite build --mode minitool && node scripts/package-minitool.mjs",
+    "test:minitool": "npm run build:minitool && playwright test tests/minitool.spec.ts"
   },
   "dependencies": {
     "lucide-react": "^1.67.0",

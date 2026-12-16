@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>迷路小森林 · 我的迷宫冒险</title>
+  <style>
+    body{margin:0;background:#faf9f3;color:#344b3c;font-family:sans-serif}
+    .welcome{text-align:center;padding:20vh 16px 16px;line-height:1.8}
+    .welcome strong{display:block;color:#54783f;font-size:24px}
+    .welcome small{display:block;margin-top:16px}
+  </style>
+  <link rel="stylesheet" href="./maze.css">
+  <script defer src="./maze.js"></script>
+</head>
+<body>
+  <div id="root"><div class="welcome" role="status">
+    <strong>迷路小森林</strong>
+    正在铺好林间小路…<br>按住小伙伴，沿小路滑到终点。
+    <small>如果一直没准备好，请关闭后重新打开。</small>
+  </div></div>
+  <p role="status" id="save-status"></p>
+</body>
+</html>

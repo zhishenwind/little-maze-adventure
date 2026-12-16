@@ -2,6 +2,10 @@
 
 为学前儿童制作的中文迷宫小游戏，使用 React + TypeScript + Vite。本地运行，无需后端。
 
+## 小红书小工具
+
+安装依赖后运行 `npm run build:minitool`，上传仓库根目录的 `little-maze-minitool.zip`。独立入口不打包家庭照片、网页清单或 Service Worker。详见[小工具构建与真机验收](docs/MINITOOL.md)。以下说明针对原网页版本。
+
 ## 启动
 
 需要 Node.js 22.18+（推荐 24 LTS）和 npm。已安装依赖时直接执行：

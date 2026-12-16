@@ -1,7 +1,8 @@
-import { useId } from "react";
-import yiyiAvatar from "./assets/yiyi-avatar.png";
+import { createContext, useContext, useId } from "react";
 
-export type Character = "bunny" | "cat" | "bear" | "yiyi";
+export const Portrait = createContext("");
+
+export type Character = "bunny" | "cat" | "bear" | "personal";
 export type Theme = "forest" | "ocean" | "space";
 
 export function Animal({
@@ -11,15 +12,26 @@ export function Animal({
   kind?: Character;
   className?: string;
 }) {
-  const clipId = `yiyi-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  if (kind === "yiyi") {
+  const photo = useContext(Portrait);
+  const clipId = `portrait-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  if (kind === "personal" && !photo) {
+    return (
+      <svg className={className} viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="47" fill="#ffdf97" />
+        <path fill="#fff7d8" d="M50 9 62 34 90 38 70 58 75 86 50 73 25 86 30 58 10 38 38 34Z" />
+        <g fill="#624c35"><circle cx="40" cy="48" r="3.5"/><circle cx="60" cy="48" r="3.5"/></g>
+        <path d="M44 57Q50 64 56 57" stroke="#624c35" strokeWidth="3" fill="none" strokeLinecap="round"/>
+      </svg>
+    );
+  }
+  if (kind === "personal") {
     return (
       <svg
         className={className}
         viewBox="0 0 100 100"
         fill="none"
         aria-hidden="true"
-        data-character="yiyi"
+        data-character={import.meta.env.MODE === "minitool" ? "personal" : "yiyi"}
       >
         <defs>
           <clipPath id={clipId}>
@@ -28,7 +40,7 @@ export function Animal({
         </defs>
         <circle cx="50" cy="50" r="48" fill="#fff9ed" />
         <image
-          href={yiyiAvatar}
+          href={photo}
           x="6"
           y="6"
           width="88"
@@ -212,7 +224,7 @@ export function Treat({
           <path d="m45 67 6-5 6 5-6 6z" fill="#daa149" />
         </>
       )}
-      {kind === "yiyi" && (
+      {kind === "personal" && (
         <>
           <path
             d="M43 42q-24-32-32-9-4 17 32 14M57 42q24-32 32-9 4 17-32 14"

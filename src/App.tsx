@@ -24,8 +24,9 @@ import {
   Waves,
   X,
 } from "lucide-react";
-import OfflineNotice from "./OfflineNotice";
-import { Animal, Treat } from "./Artwork";
+import type { Preferences } from "./preferences";
+import ProfileEditor, { type Profile } from "./minitool/Profile";
+import { Animal, Portrait, Treat } from "./Artwork";
 import type { Character, Theme } from "./Artwork";
 import { generateMaze, neighbor, solve } from "./game/maze";
 import type { Difficulty, Maze } from "./game/maze";
@@ -47,7 +48,8 @@ const themes: { id: Theme; name: string; icon: typeof Leaf; note: string }[] = [
     note: "向着星光，探索未知世界",
   },
 ];
-const characters: {
+const mini = import.meta.env.MODE === "minitool";
+const animals: {
   id: Character;
   name: string;
   treat: string;
@@ -56,7 +58,6 @@ const characters: {
   { id: "bunny", name: "小兔米米", treat: "胡萝卜", verb: "找到" },
   { id: "cat", name: "小猫布丁", treat: "毛线球", verb: "找到" },
   { id: "bear", name: "小熊多多", treat: "蜂蜜", verb: "找到" },
-  { id: "yiyi", name: "小牛伊一", treat: "蝴蝶", verb: "找到" },
 ];
 type Game = {
   maze: Maze;
@@ -84,15 +85,6 @@ function initialArea() {
         height: Math.max(336, Math.min(520, window.innerHeight - 360)),
       };
 }
-function readSaved(key: string, fallback: number) {
-  try {
-    const value = Number(localStorage.getItem(key));
-    return Number.isFinite(value) && value >= 0 ? value : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 function MazeBoard({
   game,
   character,
@@ -143,7 +135,9 @@ function MazeBoard({
       data-rows={maze.rows}
       viewBox={`0 0 ${width + 16} ${height + 52}`}
       style={{
-        width: `min(100%, calc(var(--board-height) * ${(width + 16) / (height + 52)}))`,
+        width: mini
+          ? `calc(var(--board-height) * ${(width + 16) / (height + 52)})`
+          : `min(100%, calc(var(--board-height) * ${(width + 16) / (height + 52)}))`,
       }}
       role="group"
       aria-label={`${maze.cols}列${maze.rows}行迷宫，使用方向键或拖动小动物前进`}
@@ -257,7 +251,15 @@ function MazeBoard({
   );
 }
 
-export default function App() {
+export default function App({ preferences, personal, children }: {
+  preferences: Preferences;
+  personal?: Profile;
+  children?: React.ReactNode;
+}) {
+  const [profile, setProfile] = useState(personal ?? { name: "", photo: "" });
+  const characters = [...animals, {
+    id: "personal" as const, name: profile.name.trim() || "我来玩", treat: "蝴蝶", verb: "找到",
+  }];
   const [level, setLevel] = useState<Difficulty>("easy");
   const [focused, setFocused] = useState(false);
   const [theme, setTheme] = useState<Theme>("forest");
@@ -270,14 +272,10 @@ export default function App() {
   const gameRef = useRef(game);
   const [hint, setHint] = useState<number[]>([]);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [sound, setSound] = useState(
-    () => readSaved("little-maze-muted", 0) !== 1,
-  );
+  const [sound, setSound] = useState(!preferences.muted);
   const soundRef = useRef(sound);
   const audioRef = useRef<AudioContext | null>(null);
-  const [completed, setCompleted] = useState(() =>
-    readSaved("little-maze-completed", 0),
-  );
+  const [completed, setCompleted] = useState(preferences.completed);
   const completedRef = useRef(completed);
   const [showWin, setShowWin] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -289,6 +287,9 @@ export default function App() {
   const helpRef = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const critter = characters.find((c) => c.id === character)!;
+  const displayName = character === "personal" && !profile.name.trim()
+    ? "小主角"
+    : critter.name;
   const landscape = themes.find((t) => t.id === theme)!;
   const difficulty = LEVELS.find((d) => d.id === level) ?? { label: "练习" };
 
@@ -347,16 +348,12 @@ export default function App() {
         const total = completedRef.current + 1;
         completedRef.current = total;
         setCompleted(total);
-        try {
-          localStorage.setItem("little-maze-completed", String(total));
-        } catch {
-          /* Play still works without storage. */
-        }
+        preferences.save("completed", total);
         setShowWin(true);
       }
       tone(won);
     },
-    [tone],
+    [tone, preferences],
   );
 
   useEffect(() => {
@@ -370,7 +367,7 @@ export default function App() {
 
   useEffect(() => {
     if (focused && window.matchMedia("(max-width: 900px)").matches)
-      boardRef.current?.scrollIntoView({ block: "start" });
+      mini ? window.scrollTo(0, 0) : boardRef.current?.scrollIntoView({ block: "start" });
   }, [focused]);
 
   useEffect(() => {
@@ -435,7 +432,7 @@ export default function App() {
   function newGame(nextLevel = level, start = false) {
     drag.current = null;
     const area = initialArea();
-    const width = boardRef.current
+    const width = boardRef.current?.clientWidth
       ? boardRef.current.clientWidth - 18
       : area.width;
     const { cols, rows } = fitMaze(nextLevel, width, area.height);
@@ -456,7 +453,7 @@ export default function App() {
     requestAnimationFrame(() => {
       boardRef.current?.focus({ preventScroll: true });
       if (window.matchMedia("(max-width: 900px)").matches)
-        boardRef.current?.scrollIntoView({ block: "start" });
+        mini ? window.scrollTo(0, 0) : boardRef.current?.scrollIntoView({ block: "start" });
     });
   }
   function showHint() {
@@ -471,11 +468,11 @@ export default function App() {
   }
   function point(event: { clientX: number; clientY: number }) {
     const matrix = svgRef.current?.getScreenCTM();
-    return matrix
-      ? new DOMPoint(event.clientX, event.clientY).matrixTransform(
-          matrix.inverse(),
-        )
-      : null;
+    if (!matrix) return null;
+    const point = svgRef.current!.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    return point.matrixTransform(matrix.inverse());
   }
   function pointerStart(event: React.PointerEvent<SVGSVGElement>) {
     if (
@@ -540,11 +537,7 @@ export default function App() {
     const next = !sound;
     setSound(next);
     soundRef.current = next;
-    try {
-      localStorage.setItem("little-maze-muted", next ? "0" : "1");
-    } catch {
-      /* Optional setting persistence. */
-    }
+    preferences.save("muted", next ? 0 : 1);
     if (next) tone();
   }
   async function fullscreen() {
@@ -563,10 +556,11 @@ export default function App() {
   };
 
   return (
+    <Portrait.Provider value={profile.photo}>
     <div className={`app theme-${theme} ${focused ? "game-focused" : ""}`}>
       <header className="site-header">
         <div className="header-inner">
-          <a className="brand" href="#" aria-label="迷路小森林首页">
+          <a className="brand" href={mini ? undefined : "#"} aria-label="迷路小森林首页">
             <span className="brand-icon">
               <Animal />
             </span>
@@ -589,7 +583,7 @@ export default function App() {
             >
               {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
             </button>
-            <button className="help-button" onClick={() => setShowHelp(true)}>
+            <button className="help-button" aria-label="怎么玩" onClick={() => setShowHelp(true)}>
               <CircleHelp size={18} />
               <span>怎么玩</span>
             </button>
@@ -598,8 +592,8 @@ export default function App() {
       </header>
 
       <main className="main-shell">
-        <OfflineNotice />
-        <section className="intro">
+        {children}
+        {!mini && <section className="intro">
           <div>
             <div className="eyebrow">
               <span /> 每一次转弯，都是新发现
@@ -622,7 +616,7 @@ export default function App() {
               <b>3</b>收获快乐
             </span>
           </div>
-        </section>
+        </section>}
 
         <div className="play-layout">
           <aside className="settings-card" aria-label="冒险设置">
@@ -712,7 +706,7 @@ export default function App() {
             <section className="setting-section character-section">
               <div className="section-label">
                 <span className="section-number">03</span>
-                <h3>谁是你的小伙伴？</h3>
+                <h3>{mini ? "选个主角，最后一格可换头像" : "谁是你的小伙伴？"}</h3>
               </div>
               <div className="character-options">
                 {characters.map((c) => (
@@ -735,6 +729,9 @@ export default function App() {
                   </button>
                 ))}
               </div>
+              {mini && character === "personal" && (
+                <ProfileEditor profile={profile} update={setProfile} />
+              )}
             </section>
             {game.phase !== "ready" && game.phase !== "won" && (
               <button className="start-button continue-button" onClick={enterBoard}>
@@ -792,7 +789,7 @@ export default function App() {
                     drag.current = null;
                     setFocused(false);
                     requestAnimationFrame(() =>
-                      document.querySelector(".settings-card")?.scrollIntoView({ block: "start" }),
+                      mini ? window.scrollTo(0, 0) : document.querySelector(".settings-card")?.scrollIntoView({ block: "start" }),
                     );
                   }}
                 >
@@ -816,14 +813,14 @@ export default function App() {
                 >
                   <RotateCcw size={18} />
                 </button>
-                <button
+                {!mini && <button
                   className="icon-button fullscreen-button"
                   aria-label="全屏游戏"
                   title="全屏游戏"
                   onClick={fullscreen}
                 >
                   <Maximize2 size={18} />
-                </button>
+                </button>}
               </div>
             </div>
             <div className="board-scene">
@@ -832,7 +829,7 @@ export default function App() {
                   <Animal kind={character} />
                 </span>
                 <p>
-                  帮<strong>{critter.name}</strong>
+                  帮<strong>{displayName}</strong>
                   {critter.verb}
                   <strong>{critter.treat}</strong>吧！
                 </p>
@@ -1024,7 +1021,7 @@ export default function App() {
         <span className="win-eyebrow">冒险成功 · 做得真棒</span>
         <h2>找到{critter.treat}啦！</h2>
         <p>
-          谢谢你，带{critter.name}找到了宝藏。
+          谢谢你，带{displayName}找到了宝藏。
           <br />
           每一次尝试，都让你更勇敢一点。
         </p>
@@ -1049,7 +1046,8 @@ export default function App() {
           onClick={() => {
             setShowWin(false);
             setFocused(false);
-            document
+            if (mini) window.scrollTo(0, 0);
+            else document
               .querySelector(".settings-card")
               ?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
@@ -1058,5 +1056,6 @@ export default function App() {
         </button>
       </dialog>
     </div>
+    </Portrait.Provider>
   );
 }

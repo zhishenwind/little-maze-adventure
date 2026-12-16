@@ -190,3 +190,75 @@ test("static welcome without JS", async ({ browser }) => {
   await expect(page.locator(".welcome")).toContainText("沿小路滑到终点");
   await page.close();
 });
+
+test("friends, explicit encrypted storage, reopen and clear", async ({
+  page,
+}) => {
+  const records = new Map<string, string>();
+  await page.exposeFunction(
+    "readRecord",
+    (key: string) => records.get(key) ?? "",
+  );
+  await page.exposeFunction(
+    "writeRecord",
+    (key: string, data: string | null) => {
+      if (data === null) records.delete(key);
+      else records.set(key, data);
+    },
+  );
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.xhs = {
+      launchOptions: { miniToolEnv: { buildVersion: 9550001 } },
+      miniTool: {
+        getStorage: async ({ key, encrypt }: any) => ({
+          data: encrypt ? await w.readRecord(key) : "",
+        }),
+        setStorage: async ({ key, data, encrypt }: any) => {
+          if (!encrypt) throw Error("missing encryption");
+          await w.writeRecord(key, data);
+          return { errMsg: "setStorage:ok" };
+        },
+        removeStorage: async ({ key }: any) => {
+          await w.writeRecord(key, null);
+          return { errMsg: "removeStorage:ok" };
+        },
+      },
+    };
+  });
+  const errors = await openPackage(page);
+  const tap = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).tap();
+  await tap("我来玩");
+  await tap("小猫");
+  await page.getByLabel("朋友昵称").fill("果果");
+  await page.getByLabel("主角昵称").fill("橙橙");
+  await expect(page.locator(".mission")).toContainText("帮橙橙找到果果");
+  expect(records.size).toBe(0);
+  const buffer = await page.locator(".brand-icon").screenshot();
+  for (const label of ["选择本机照片", "选择朋友照片"]) {
+    await page
+      .getByLabel(label)
+      .setInputFiles({ name: "test.png", mimeType: "image/png", buffer });
+    await expect(
+      page.getByRole("button", { name: "保存到本机" }),
+    ).toBeEnabled();
+  }
+  await tap("保存到本机");
+  await expect(page.locator(".family")).toContainText("已保存");
+  await page.reload();
+  await expect(page.getByLabel("朋友昵称")).toHaveValue("果果");
+  await expect(page.locator(".maze-svg image")).toHaveCount(2);
+  await tap("移除朋友照片");
+  await expect(
+    page.getByRole("button", { name: "小猫", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await tap("清除");
+  await expect(page.locator(".family")).toContainText("已清除");
+  expect(records.size).toBe(0);
+  await page.reload();
+  await tap("我来玩");
+  await expect(page.getByLabel("朋友昵称")).toHaveValue("");
+  await expect(page.locator("image")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

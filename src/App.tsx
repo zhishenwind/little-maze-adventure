@@ -25,7 +25,8 @@ import {
   X,
 } from "lucide-react";
 import type { Preferences } from "./preferences";
-import ProfileEditor, { type Profile } from "./minitool/Profile";
+import ProfileEditor, { FriendAvatar } from "./minitool/Profile";
+import { initialFamily, animals as friends, type Profile } from "./minitool/family";
 import { Animal, Portrait, Treat } from "./Artwork";
 import type { Character, Theme } from "./Artwork";
 import { generateMaze, neighbor, solve } from "./game/maze";
@@ -88,12 +89,14 @@ function initialArea() {
 function MazeBoard({
   game,
   character,
+  goal,
   hint,
   onPointerStart,
   svgRef,
 }: {
   game: Game;
   character: Character;
+  goal: React.ReactNode;
   hint: number[];
   onPointerStart: (event: React.PointerEvent<SVGSVGElement>) => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
@@ -221,7 +224,7 @@ function MazeBoard({
         transform={`translate(${gx - animalSize / 2}, ${gy - animalSize / 2})`}
       >
         <svg width={animalSize} height={animalSize}>
-          <Treat kind={character} />
+          {goal}
         </svg>
       </g>
       <g
@@ -256,14 +259,15 @@ export default function App({ preferences, personal, children }: {
   personal?: Profile;
   children?: React.ReactNode;
 }) {
-  const [profile, setProfile] = useState(personal ?? { name: "", photo: "" });
+  const [family, setFamily] = useState(preferences.family?.saved ?? initialFamily);
+  const profile = personal ?? family.hero;
   const characters = [...animals, {
     id: "personal" as const, name: profile.name.trim() || "我来玩", treat: "蝴蝶", verb: "找到",
   }];
   const [level, setLevel] = useState<Difficulty>("easy");
   const [focused, setFocused] = useState(false);
   const [theme, setTheme] = useState<Theme>("forest");
-  const [character, setCharacter] = useState<Character>("bunny");
+  const [character, setCharacter] = useState<Character>(preferences.family?.saved ? "personal" : "bunny");
   const [game, setGame] = useState<Game>(() => {
     const area = initialArea();
     const { cols, rows } = fitMaze("easy", area.width, area.height);
@@ -286,7 +290,10 @@ export default function App({ preferences, personal, children }: {
   const winRef = useRef<HTMLDialogElement>(null);
   const helpRef = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const friend = mini && character === "personal" ? family.friend : null;
+  const goal = friend ? <FriendAvatar friend={friend} /> : <Treat kind={character} />;
   const critter = characters.find((c) => c.id === character)!;
+  const target = friend ? friend.name.trim() || friends[friend.animal] : critter.treat;
   const displayName = character === "personal" && !profile.name.trim()
     ? "小主角"
     : critter.name;
@@ -706,7 +713,7 @@ export default function App({ preferences, personal, children }: {
             <section className="setting-section character-section">
               <div className="section-label">
                 <span className="section-number">03</span>
-                <h3>{mini ? "选个主角，最后一格可换头像" : "谁是你的小伙伴？"}</h3>
+                <h3>{mini ? "选主角，点最后一格找朋友" : "谁是你的小伙伴？"}</h3>
               </div>
               <div className="character-options">
                 {characters.map((c) => (
@@ -730,7 +737,7 @@ export default function App({ preferences, personal, children }: {
                 ))}
               </div>
               {mini && character === "personal" && (
-                <ProfileEditor profile={profile} update={setProfile} />
+                <ProfileEditor family={family} update={setFamily} store={preferences.family} />
               )}
             </section>
             {game.phase !== "ready" && game.phase !== "won" && (
@@ -831,12 +838,13 @@ export default function App({ preferences, personal, children }: {
                 <p>
                   帮<strong>{displayName}</strong>
                   {critter.verb}
-                  <strong>{critter.treat}</strong>吧！
+                  <strong>{target}</strong>吧！
                 </p>
-                <Treat kind={character} />
+                {goal}
               </div>
               <MazeBoard
                 game={game}
+                goal={goal}
                 character={character}
                 hint={hint}
                 onPointerStart={pointerStart}
@@ -1016,12 +1024,12 @@ export default function App({ preferences, personal, children }: {
         </div>
         <div className="win-character">
           <Animal kind={character} />
-          <Treat kind={character} />
+          {goal}
         </div>
         <span className="win-eyebrow">冒险成功 · 做得真棒</span>
-        <h2>找到{critter.treat}啦！</h2>
+        <h2>找到{target}啦！</h2>
         <p>
-          谢谢你，带{displayName}找到了宝藏。
+          {friend ? displayName + "和" + target + "会合啦！" : "谢谢你，带" + displayName + "找到了宝藏。"}
           <br />
           每一次尝试，都让你更勇敢一点。
         </p>

@@ -252,3 +252,55 @@ dialog {
     );
   }
 }
+.family {
+  min-width: 0;
+  border: 0;
+  text-align: left;
+  color: #385237;
+}
+.family strong {
+  display: block;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.family p {
+  margin: 5px 0;
+}
+.friends {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.friends button {
+  display: grid;
+  justify-items: center;
+  padding: 4px 0;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: #fff;
+  color: #405d35;
+  font-size: 12px;
+}
+.friends button[aria-pressed="true"] {
+  border-color: #6d9849;
+  background: #eaf5d7;
+}
+.friends svg,
+.friend-preview svg {
+  width: 38px;
+  height: 38px;
+}
+.friend-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.family .actions button {
+  flex: 1;
+  background: white;
+}
+.family .actions button:first-child:not(:only-child) {
+  background: #496e39;
+  color: white;
+  flex: 2;
+}

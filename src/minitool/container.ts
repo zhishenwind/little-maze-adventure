@@ -1,3 +1,4 @@
+import { readFamily, type FamilyStore } from "./family.ts";
 import type { Preferences } from "../preferences";
 
 interface LaunchOptions {
@@ -11,10 +12,15 @@ interface MiniTool {
     windowHeight?: number;
     menuButtons?: Partial<Record<"capsule" | "back" | "share" | "me", Rect>>;
   }>;
-  getStorage?: (args: { key: string }) => Promise<{ data: string | null }>;
+  removeStorage?: (args: { key: string }) => Promise<{ errMsg: string }>;
+  getStorage?: (args: {
+    key: string;
+    encrypt?: boolean;
+  }) => Promise<{ data: string | null }>;
   setStorage?: (args: {
     key: string;
     data: string;
+    encrypt?: boolean;
   }) => Promise<{ errMsg: string }>;
 }
 type Client = { launchOptions?: LaunchOptions; miniTool?: MiniTool };
@@ -84,6 +90,35 @@ export async function connect(
       notify("星星和音效设置仅在本次打开时有效");
       return memory;
     }
+    const familyKey = "forest-family-v1";
+    let family: FamilyStore | undefined;
+    if (typeof tool.removeStorage === "function") {
+      try {
+        const result = await bounded(
+          tool.getStorage({ key: familyKey, encrypt: true }),
+        );
+        family = {
+          saved: readFamily(result.data),
+          async write(value) {
+            const result = value
+              ? await bounded(
+                  tool.setStorage!({
+                    key: familyKey,
+                    encrypt: true,
+                    data: JSON.stringify(value),
+                  }),
+                )
+              : await bounded(tool.removeStorage!({ key: familyKey }));
+            if (
+              result.errMsg !== (value ? "setStorage:ok" : "removeStorage:ok")
+            )
+              throw new Error("No confirmation");
+          },
+        };
+      } catch {
+        notify("角色读取失败，本次不会覆盖已保存的角色");
+      }
+    }
     const key = "forest-preferences-v1";
     const { data } = await bounded(tool.getStorage({ key }));
     const record =
@@ -99,6 +134,7 @@ export async function connect(
     // Serialize writes so a slow mute request cannot overwrite a later win.
     let pending = Promise.resolve();
     return {
+      family,
       completed: record.completed,
       muted: record.muted,
       save(field, value) {

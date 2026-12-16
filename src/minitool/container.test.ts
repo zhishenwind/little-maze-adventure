@@ -90,3 +90,58 @@ test("only game preferences are saved; rejected writes report failure and allow 
   assert.deepEqual(JSON.parse(api.writes[0]), { completed: 6, muted: false });
   assert.equal(api.messages[1], "");
 });
+
+test("family uses an independent encrypted record and can be removed", async (t) => {
+  const api = bridge(t, "9550001", "");
+  const family = {
+    hero: { name: "小云", photo: "" },
+    friend: { name: "圆圆", photo: "", animal: "bear" as const },
+  };
+  const record = "forest-family-v1";
+  let saved = "";
+  Object.assign(api.miniTool, {
+    getStorage: async ({
+      key,
+      encrypt,
+    }: {
+      key: string;
+      encrypt?: boolean;
+    }) => {
+      if (key !== record) return { data: "" };
+      assert.equal(encrypt, true);
+      return { data: saved };
+    },
+    setStorage: async ({
+      key,
+      data,
+      encrypt,
+    }: {
+      key: string;
+      data: string;
+      encrypt?: boolean;
+    }) => {
+      assert.equal(key, record);
+      assert.equal(encrypt, true);
+      saved = data;
+      return { errMsg: "setStorage:ok" };
+    },
+    removeStorage: async ({ key }: { key: string }) => {
+      assert.equal(key, record);
+      saved = "";
+      return { errMsg: "removeStorage:ok" };
+    },
+  });
+  const prefs = await api.load();
+  assert.ok(prefs.family);
+  assert.equal(prefs.family.saved, undefined);
+  await prefs.family.write(family);
+  assert.deepEqual((await api.load()).family?.saved, family);
+  await prefs.family.write(null);
+  assert.equal(saved, "");
+  saved = JSON.stringify({
+    ...family,
+    hero: { name: "", photo: "https://example.com/photo" },
+  });
+  assert.equal((await api.load()).family, undefined);
+  assert.match(api.messages.at(-1)!, /角色读取失败/);
+});
